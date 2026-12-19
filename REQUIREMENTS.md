@@ -165,13 +165,6 @@ rx-arrow bench ./rx_bundle
 - [ ] **[enhancement] Obsolete NDC Lineage Resolver:** Traverse RxNorm `replaced_by` and `remapped_from` edges so historical NDCs on retrospective insurance claims resolve automatically to active RxCUIs.
 - [ ] **[docs] Interactive Jupyter Tutorial & Hugging Face Space:** Build a zero-setup notebook and lightweight web app demonstrating sub-millisecond drug normalization and generic substitution.
 
-## 7. Phased Milestone Schedule (Dec 2026 – June 2027)
-
-1. **v0.1.0 (Dec 18–21, 2026 — Public Launch):** Push repo structure, `REQUIREMENTS.md`, Apache 2.0 license, sample NLM/FDA fixtures, `compiler.py`, `engine.py`, and CI workflow to start the 6-month JOSS public commit clock.
-2. **v0.2.0 (Jan 2027 — PyPI Release & Benchmarks):** Complete `crosswalk.py` (NDC-10/11, Orange Book TE, WHO ATC), publish `rx-arrow` on PyPI, and run `benchmarks/bench_vs_sqlite.py`.
-3. **v0.3.0 (Feb–Apr 2027 — Version Diffing & Downstream Integration):** Implement `diff.py`, onboard external PRs via good first issue tickets, and integrate `rx-arrow` as the core engine for `derm-rx`.
-4. **v1.0.0 (May–June 2027 — JOSS Submission):** Finalize `paper/paper.md` (1,200 words), verify `>95%` test coverage across all OS matrices, mint Zenodo DOI, and submit to JOSS ($0 APC).
-
-## 8. Proposed Follow-Up
+## 7. Proposed Follow-Up
 
 After saving this specification, generate the starter Python code files (`pyproject.toml`, `src/rx_arrow/compiler.py`, `src/rx_arrow/engine.py`, `src/rx_arrow/crosswalk.py`, and `.github/workflows/ci.yml`) for a working `v0.1.0` codebase.
