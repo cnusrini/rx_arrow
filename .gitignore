@@ -221,3 +221,9 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Local terminology builds and quality reports
+rx_bundle/
+.rx-arrow-*/
+coverage.xml
+site/
