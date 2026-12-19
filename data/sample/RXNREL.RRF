@@ -1,0 +1,5 @@
+100||CUI|RO|200||CUI|has_ingredient|||RXNORM||||N||
+200||CUI|RO|300||CUI|tradename_of|||RXNORM||||N||
+300||CUI|RO|400||CUI|contains|||RXNORM||||N||
+500||CUI|RO|200||CUI|has_dose_form|||RXNORM||||N||
+200||CUI|RO|100||CUI|ingredient_of|||RXNORM||||N||
