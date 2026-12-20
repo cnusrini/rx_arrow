@@ -5,6 +5,12 @@ Read REQUIREMENTS.md and docs/status.md before choosing work. Open an issue for
 substantial design changes. All Python files, including tests and benchmarks,
 start with `# SPDX-License-Identifier: Apache-2.0`.
 
+New contributors can start with the pinned
+[community checklist](https://github.com/cnusrini/rx_arrow/issues/1) and the
+[good first issues](https://github.com/cnusrini/rx_arrow/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22good%20first%20issue%22).
+Each task describes its scope, relevant files and acceptance checks. Comment on
+the issue before starting so contributors can coordinate.
+
 Create feature branches from `dev`. Include focused regression tests, typed public
 APIs and documentation. Run the README development checks before opening a pull
 request against `dev`. Maintainers merge reviewed work into `dev`; never force-push
