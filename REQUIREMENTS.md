@@ -4,7 +4,7 @@
 **Secondary / Extension Target:** *JMLR Machine Learning Open Source Software (MLOSS)* (`$0` Open Access)  
 **Domain:** Biomedical Informatics / Cheminformatics / Pharmacy Data Engineering  
 **License:** Apache License 2.0 (`SPDX-License-Identifier: Apache-2.0`)  
-**Repository Visibility:** **Public** (6-month public development clock starts Dec 18, 2026 → JOSS eligible June 2027)
+**Repository Visibility:** **Public** (reported public-development start: Dec 18, 2026; June 2027 is a candidate submission window, subject to verified public history and current JOSS requirements)
 
 > Planning specification supplied December 18, 2026. Journal policies, eligibility dates, performance comparisons, dataset distribution rights, and compliance claims below are proposed requirements and assumptions pending verification. They are not measured results or guarantees.
 
@@ -165,6 +165,115 @@ rx-arrow bench ./rx_bundle
 - [ ] **[enhancement] Obsolete NDC Lineage Resolver:** Traverse RxNorm `replaced_by` and `remapped_from` edges so historical NDCs on retrospective insurance claims resolve automatically to active RxCUIs.
 - [ ] **[docs] Interactive Jupyter Tutorial & Hugging Face Space:** Build a zero-setup notebook and lightweight web app demonstrating sub-millisecond drug normalization and generic substitution.
 
-## 7. Proposed Follow-Up
+## 7. Acceptance Gates for Completion and Submission Readiness
 
-After saving this specification, generate the starter Python code files (`pyproject.toml`, `src/rx_arrow/compiler.py`, `src/rx_arrow/engine.py`, `src/rx_arrow/crosswalk.py`, and `.github/workflows/ci.yml`) for a working `v0.1.0` codebase.
+These gates define project acceptance, not a phased implementation schedule.
+Performance numbers below are targets requiring measurements on full releases.
+Passing a synthetic demonstration does not establish real-release correctness,
+clinical validity, or JOSS eligibility. Record each gate as **pending**, **pass**,
+or **fail**, with a dated evidence link and the exact tested commit/release.
+An unmeasured or partially implemented gate remains pending.
+
+### 7.1 Gate A — Functional Correctness
+
+Run all five workflows against identified real monthly NLM/FDA releases. Record
+download/source identifiers, applicable licensing, compiler configuration, source
+row counts, rejected records and independently checked expected results. Retain
+redistributable evidence or reproducible local instructions when raw data cannot
+be shared. No PHI is required.
+
+| Workflow | Inputs | Acceptance outcome |
+| --- | --- | --- |
+| Zero-database bundle compilation | `RXNCONSO.RRF`, `RXNREL.RRF`, `RXNSAT.RRF`, FDA NDC `product.txt` and `package.txt`, Orange Book `products.txt` | Compile locally in `< 15 s` into Zstd Parquet, including `concepts.parquet`, `relationships.parquet`, `ndc_map.parquet` and `orange_book.parquet`; preserve the six-table bundle schema and release provenance. Total bundle size `< 75 MB`. Measure the actual raw input size rather than assuming a 1.5 GB baseline. |
+| Messy NDC normalization and resolution | `0069-3150-83`, `69-3150-83`, `00069315083` | Produce `00069315083` and resolve the release-verified RxCUI, name, labeler and active status. Handle stripped zeros only when segment interpretation and source evidence are unambiguous; return explicit ambiguity/not-found results otherwise. Do not infer activity from the mere presence of an RxNorm attribute. |
+| Multi-hop ontology traversal | A release-verified RxCUI for Lipitor 20 MG Oral Tablet | Resolve atorvastatin, structured strength `20 MG` and Oral Tablet dose form using the appropriate brand, clinical-drug/component, ingredient and dose-form relationships. Dose form is a separate branch from the drug/component, not necessarily an edge from the ingredient. Test packs, combinations, cycles and missing edges as well. |
+| Orange Book generic equivalence | A branded RxCUI (`SBD`) linked to an FDA product | Return the applicable AB-rated generic (`SCD`) concepts and RLD flags using a validated product crosswalk. Match ingredient, strength, dosage form, route and product-specific TE group, including numbered AB subgroups where applicable. Do not equate all products sharing an ingredient or a bare `AB` prefix. Report unmatched/ambiguous joins explicitly. |
+| Monthly release drift | Real November and December 2026 bundles, or another documented adjacent pair | Emit structured added, retired/obsolete and remapped-replacement results. Use identical subset/filter settings and authoritative RxNorm history/remapping inputs. Distinguish absence from a filtered subset from confirmed retirement; record replacement provenance. |
+
+The specific medication example above is an acceptance case to verify against
+the chosen source release, not a claim that the current synthetic fixture contains
+that medication. WHO ATC and other claimed FR-01–FR-12 capabilities must also have
+source-backed tests before the library is described as feature-complete.
+
+### 7.2 Gate B — Reproducible Performance
+
+Extend `benchmarks/bench_vs_sqlite.py` to run **10,000 seeded randomized queries**
+against the full U.S. bundle. Include exact lookups, single-hop and two-hop
+traversals, representative packs and combination drugs, and defined missing-ID
+cases. Verify result equivalence before timing either backend.
+
+| Metric | Project acceptance target |
+| --- | --- |
+| Cold `RxGraph.load()` time | `< 50 ms`; define process-cold versus filesystem-cache-cold conditions and report both when measured |
+| Single-hop and two-hop latency | Each workload has p50 `< 0.5 ms` and p99 `< 2.0 ms` |
+| Single-thread throughput | `> 5,000` completed lookups/second; `10,000+` is the stretch target |
+| Peak query process RSS | `< 150 MB`, including the Python runtime and native allocations |
+| Full bundle compilation and disk footprint | `< 15 s` and `< 75 MB`, as in Gate A |
+
+Record hardware, OS, Python/dependency versions, source releases, tested commit,
+random seed, query mix, warm-up policy, thread counts, repetitions, input/output
+sizes and measurement boundaries. Include validation and model materialization
+when claiming public-API latency. Report throughput from aggregate elapsed time,
+not from the inverse of median latency. Measure RSS with a process-level method
+that includes Arrow/DuckDB native memory; report compiler RSS separately.
+
+Use an indexed, reasonably tuned SQLite baseline with equivalent results and
+projections. Measure a PostgreSQL baseline separately before making PostgreSQL
+claims. Treat the proposed **20x–50x speedup** as an unverified comparison target;
+publish the actual ratio even if SQLite is faster. Record raw measurements and
+p50/p95/p99 summaries in machine-readable benchmark artifacts.
+
+Compressed Parquet requires decoding; loading it does not by itself establish
+zero-copy memory mapping. Document the actual execution format and loading work
+included in the cold-start measurement. The existing six-row synthetic benchmark
+does not satisfy this gate.
+
+### 7.3 Gate C — Engineering Quality and Installation
+
+- [ ] **Cross-platform tests:** All unit and integration tests pass on Ubuntu,
+  macOS and Windows with Python 3.10, 3.11 and 3.12. Line coverage is at least
+  **90%**. Retain the current **95% combined line/branch coverage CI gate** as the
+  stricter repository requirement; the acceptance floor does not relax CI.
+- [ ] **Offline determinism:** After dependencies are installed, the complete
+  test session, including temporary bundle compilation, uses only `data/sample/`
+  and completes in `< 5 s` on documented CI hardware. No tests download data or
+  depend on external APIs. Report timings and verify the no-network condition.
+- [ ] **Static analysis:** `ruff check .`, `ruff format --check .` and
+  `mypy --strict src/rx_arrow` exit successfully.
+- [ ] **Distribution build:** Build both wheel and source distribution, install
+  the wheel in a fresh environment, and run `rx-arrow --help` and the documented
+  quickstart outside the source checkout. Exercise the source distribution too.
+- [ ] **Public installation:** Once a release is published, create another fresh
+  environment and install the exact release from PyPI with
+  `python -m pip install rx-arrow==<release>`. Verify `rx-arrow --help` and the
+  published quickstart without an editable checkout. An editable install is not
+  evidence of successful PyPI publication. Document any separately required
+  example-data acquisition or licensed-source download steps.
+- [ ] **Release evidence:** Link the CI runs, coverage report, distribution
+  artifacts, install transcript and complete local setup instructions from the
+  root README and contributor guide. Do not tag `v1.0.0` while required gates are
+  pending or failing.
+
+### 7.4 Gate D — JOSS Editorial Readiness
+
+Verify the current [submission requirements](https://joss.readthedocs.io/en/latest/submitting.html)
+and [review checklist](https://joss.readthedocs.io/en/latest/review_checklist.html)
+again immediately before submission. Policy checked December 20, 2026.
+
+- [ ] Evidence of **more than six months of active public development**, not just
+  an old initial commit; confirm the actual date the repository became public.
+  If that was December 18, 2026, plan after the June 18, 2027 anniversary, subject
+  to all other requirements. Elapsed time alone does not establish readiness.
+- [ ] Demonstrated research use, meaningful design decisions, and sustained open
+  maintenance, with supporting research-workflow, release and issue evidence.
+- [ ] Public source, Apache-2.0 license, clear support/contribution routes,
+  working documentation, verified functionality and substantiated claims.
+- [ ] Complete author-approved manuscript: Summary, Statement of need, State of
+  the field, Software design, Research impact statement, AI usage disclosure,
+  references and accurate authorship/affiliations. Disclose the tools and scope
+  of AI assistance and confirm human review of assisted work.
+- [ ] Prepare a reproducible tagged software archive; obtain its archival DOI
+  when requested during review. A planned Zenodo integration is not a minted DOI.
+
+These project gates support a submission decision; they do not guarantee an
+editorial decision. The current paper outline is not a completed manuscript.

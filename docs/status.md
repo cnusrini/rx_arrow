@@ -1,5 +1,25 @@
 # Implementation status
 
+## Completion gates
+
+The four acceptance gates in
+[REQUIREMENTS.md](https://github.com/cnusrini/rx_arrow/blob/dev/REQUIREMENTS.md#7-acceptance-gates-for-completion-and-submission-readiness)
+are the definition of completion. None is fully satisfied by the starter.
+Status assessed December 20, 2026; no new full-release validation is claimed.
+
+| Gate | Status | Evidence and remaining work |
+| --- | --- | --- |
+| A — Functional correctness | Pending | Synthetic RxNorm workflows work; real-release FDA/Orange Book joins, structured strength/dose form, stripped-zero resolution and authoritative remapping history remain incomplete. |
+| B — Performance | Pending | The sample benchmark is recorded; the full-release 10,000-query workload, compiler timing, load time, latency, throughput and peak RSS remain unmeasured. |
+| C — Engineering | Pending; partially verified | [Starter CI](https://github.com/cnusrini/rx_arrow/actions/runs/50424613206) passed all nine OS/Python combinations. Local tests recorded 22 passes and 97.93% combined coverage. A wheel smoke test passed; fresh-environment distribution/quickstart checks, explicit no-network verification and PyPI installation evidence are still required. |
+| D — Editorial readiness | Pending | Sustained public development, research-use evidence, completed author-reviewed manuscript, AI disclosure and archival release evidence remain outstanding. |
+
+Existing test coverage establishes coverage of implemented code; it does not
+establish completion of the unimplemented requirements. June 2027 is a candidate
+submission window, conditional on verified history and the current journal rules.
+
+## Requirement coverage
+
 | Requirement | v0.1 starter status |
 | --- | --- |
 | FR-01 | Streaming three RRF formats, English/suppression filtering |
