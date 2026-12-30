@@ -1,9 +1,15 @@
-100|ENG|||||Y|||||RXNORM|IN|100|Example ingredient||N||
-200|ENG|||||Y|||||RXNORM|SCD|200|Example ingredient 10 mg oral tablet||N||
-300|ENG|||||Y|||||RXNORM|SBD|300|ExampleBrand 10 mg oral tablet||N||
-400|ENG|||||Y|||||RXNORM|BPCK|400|ExampleBrand pack||N||
-500|ENG|||||Y|||||RXNORM|DF|500|Oral tablet||N||
-100|ENG|||||Y|||||RXNORM|IN|100|Example ingredient||N||
-100|ENG|||||N|||||RXNORM|IN|100|Example synonym||N||
-900|SPA|||||Y|||||RXNORM|IN|900|Excluded language||N||
-901|ENG|||||Y|||||RXNORM|IN|901|Suppressed concept||Y||
+100|ENG||||||||||RXNORM|IN|100|Example ingredient||N||
+200|ENG||||||||||RXNORM|SCD|200|Example ingredient 10 mg oral tablet||N||
+300|ENG||||||||||RXNORM|SBD|300|ExampleBrand 10 mg oral tablet||N||
+300|ENG||||||||||RXNORM|PSN|300|A branded display name||N||
+400|ENG||||||||||RXNORM|BPCK|400|ExampleBrand pack||N||
+500|ENG||||||||||RXNORM|DF|500|Oral tablet||N||
+600|ENG||||||||||RXNORM|MIN|600|Example ingredient / Example second ingredient||N||
+650|ENG||||||||||RXNORM|SCD|650|Example combination oral tablet||N||
+800|ENG||||||||||RXNORM|IN|800|Example second ingredient||N||
+100|ENG||||||||||RXNORM|IN|100|Example ingredient||N||
+100|ENG||||||||||RXNORM|SY|100|Example synonym||N||
+900|SPA||||||||||RXNORM|IN|900|Excluded language||N||
+901|ENG||||||||||RXNORM|IN|901|Suppressed concept||Y||
+300|ENG||||||||||TESTSRC|SY|300|AAA third-party display||N||
+950|ENG||||||||||TESTSRC|IN|950|Third-party only concept||N||

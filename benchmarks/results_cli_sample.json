@@ -1,0 +1,47 @@
+{
+  "iterations_per_workload": 100,
+  "seed": 0,
+  "concepts": 8,
+  "unique_queries": 8,
+  "release": "synthetic-schema2",
+  "measurements": {
+    "lookup": {
+      "p50_ms": 1.3006250000000001,
+      "p95_ms": 1.459875,
+      "p99_ms": 1.566,
+      "queries_per_second": 748.3673916331089
+    },
+    "ingredients": {
+      "p50_ms": 4.6585,
+      "p95_ms": 7.694166,
+      "p99_ms": 9.249333,
+      "queries_per_second": 199.7194772178115
+    }
+  },
+  "platform": "macOS-26.6.2-arm64-arm-64bit",
+  "python": "3.11.14",
+  "dependencies": {
+    "pyarrow": "26.0.1",
+    "duckdb": "2.0.1",
+    "pydantic": "2.14.4",
+    "typer": "0.29.5",
+    "rich": "15.0.0"
+  },
+  "dataset": "synthetic data/sample",
+  "schema_version": "2",
+  "filters": {
+    "language": "ENG",
+    "suppress": [
+      "N"
+    ],
+    "sources": [
+      "RXNORM"
+    ]
+  },
+  "source_hashes": {
+    "RXNCONSO.RRF": "383e6ef5be637f3024439f4c26f543ab7e2c259e9ed6951c153b09535c7a54f7",
+    "RXNREL.RRF": "7fbd4272f3e867d390ee3e231daaba9287c8277cf16e9646ddf98689f03fd4ce",
+    "RXNSAT.RRF": "a3ca4148efcc39d5f769382d59ef3131536cbcc8fae6071eb0290e0d0c6ca19f",
+    "RXNCUI.RRF": "712486ad7a631f637f3233e39f9fd310e3b59bf8dc04e78ea6504c373148e874"
+  }
+}

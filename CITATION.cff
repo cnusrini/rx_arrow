@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+message: "If you use rx-arrow, cite this software repository and the exact commit you used."
+type: software
+title: "rx-arrow: Offline RxNorm terminology tooling"
+authors:
+  - name: "rx-arrow contributors"
+repository-code: "https://github.com/cnusrini/rx_arrow"
+url: "https://cnusrini.github.io/rx_arrow/"
+license: Apache-2.0
+abstract: "Python tooling for compiling filtered RxNorm RRF files into Parquet bundles and querying concepts, ingredient relationships, and normalized NDC associations locally."

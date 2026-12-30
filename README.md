@@ -20,15 +20,15 @@ Apache Arrow and DuckDB. Built for medication data engineering and research.
 ## Key capabilities
 
 - **Streaming compilation:** Read the three standard RxNorm RRF files in chunks;
-  filter English/suppression flags and deduplicate into Zstandard Parquet tables.
+  filter English, suppression flags and source abbreviations and deduplicate into Zstandard Parquet tables.
 - **Local concept resolution:** Look up an RxCUI or exact case-insensitive name
   and return typed concepts with synonyms.
 - **Graph traversal:** Follow ingredient, brand/generic and pack relationships
   with bounded traversal and cycle handling.
 - **NDC crosswalk:** Normalize unambiguous segmented NDC-10 or NDC-11 values and
-  resolve associations from RxNorm NDC attributes.
+  resolve associations exclusively from RXNORM-source NDC attributes.
 - **Release comparisons:** Report identifier additions/removals and explicit
-  replacement edges present in the compiled data.
+  RXNCUI retirement/remapping history when supplied, with explicit subset-removal reporting.
 - **Offline CLI:** Build, inspect, look up, compare and benchmark local bundles.
 
 This is a **v0.1 starter**. FDA NDC product/package ingestion, Orange Book
@@ -91,16 +91,16 @@ with RxGraph.load("rx_bundle") as graph:
 ## SQL vs. REST API vs. rx-arrow
 
 The numbers below are **measured synthetic sample results**, not full-release
-performance claims. The benchmark ran 100 warm repetitions of the same exact
-RxCUI-to-name SQL query over six name rows on macOS ARM64 / Python 3.11.14.
+performance claims. The benchmark ran 100 seeded varied
+RxCUI-to-name SQL queries over eight concepts and ten name rows on macOS ARM64 / Python 3.11.14.
 SQLite used an indexed in-memory table; rx-arrow used DuckDB Parquet views.
 Neither graph traversal nor Python result models were timed in this comparison.
 
 | Measurement / behavior | SQLite SQL baseline | REST API | rx-arrow / DuckDB |
 | --- | --- | --- | --- |
-| Warm sample lookup p50 | 0.000917 ms | Not measured | 0.366813 ms |
-| Warm sample lookup p95 | 0.001125 ms | Not measured | 0.498834 ms |
-| Warm sample lookup p99 | 0.016167 ms | Not measured | 0.797666 ms |
+| Warm sample lookup p50 | 0.000834 ms | Not measured | 0.486208 ms |
+| Warm sample lookup p95 | 0.001292 ms | Not measured | 0.549667 ms |
+| Warm sample lookup p99 | 0.005292 ms | Not measured | 0.574542 ms |
 | Local offline queries | Yes, with imported data | Requires access to the service | Yes, after bundle compilation |
 | Full-release latency / RSS | Not measured | Not measured | Not measured |
 
@@ -117,7 +117,10 @@ python benchmarks/bench_vs_sqlite.py rx_bundle --iterations 100
 rx-arrow bench rx_bundle --iterations 100
 ```
 
-The CLI benchmark measures the public concept lookup API separately. It is not
+The CLI benchmark measures varied seeded public lookup and ingredient queries separately.
+The recorded synthetic public-API p50 values were **1.301 ms**
+for lookup and **4.659 ms** for ingredient traversal,
+both above the 0.5 ms target. See [public-API sample results](benchmarks/results_cli_sample.json). It is not
 directly comparable with the SQL-only timing table above.
 
 ## Test and contribute
@@ -156,8 +159,30 @@ Brand/generic terminology links do not establish FDA therapeutic equivalence or
 provide substitution recommendations. RxNorm NDC attributes do not establish FDA
 marketing status. Ambiguous identifiers raise errors rather than guessing.
 Compressed Parquet requires decoding; offline processing alone does not establish
-regulatory compliance.
+regulatory compliance. Full-release source files may include third-party vocabularies: review all selected source terms before sharing compiled bundles.
 
 License: [Apache-2.0](LICENSE). Journal manuscripts are outlines. Full-release
 validation, research-use evidence, archival DOI creation and PyPI publication
 remain pending; see the [completion status](docs/status.md).
+
+## Unreleased correctness patch: rebuild bundles
+
+Bundle schema **2** records language, suppression and source filters plus SHA-256
+hashes of parsed input files. Rebuild schema-1 bundles; no filter assumptions are
+silently supplied for older artifacts. `RXNORM` is the default source selection.
+Use repeated `--source` options or `--all-sources` only after reviewing source terms.
+
+Canonical term types now take precedence over PSN/SY names without relying on
+ISPREF. MIN traversal includes `has_part`. The default
+`rxcui_to_ndcs(active_only=True)` raises `UnsupportedCapabilityError` until FDA
+status is implemented; pass `active_only=False` for unknown-status associations.
+Diffs require matching scopes, report subset `removed` separately from confirmed
+`retired`, and ingest optional `RXNCUI.RRF` history rather than assuming RXNREL
+contains replacement history. See [CHANGELOG.md](CHANGELOG.md).
+
+Sampled canonical-name, NDC and MIN checks passed on NLM’s real December 2026
+prescribable subset; see [validation results](docs/validation.md). The full
+licensed release, retirement history and external memory-mapped prototype remain
+unvalidated. The DuckDB backend remains in place; the full-scale latency and
+memory targets are still unverified. A v0.2 tag/PyPI release should follow that
+validation and the planned source adapters, not precede them.

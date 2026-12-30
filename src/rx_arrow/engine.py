@@ -4,16 +4,18 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 from types import TracebackType
 from typing import Any
 
 import duckdb
+import pyarrow as pa
 import pyarrow.parquet as pq
 
-from rx_arrow.compiler import SCHEMA_VERSION, SCHEMAS
+from rx_arrow.compiler import CONCEPT_ORDER, RELATIONSHIP_FLAG_POLICY, SCHEMA_VERSION, SCHEMAS
 from rx_arrow.crosswalk import normalize_ndc
-from rx_arrow.exceptions import BundleError, ConceptNotFoundError
+from rx_arrow.exceptions import BundleError, ConceptNotFoundError, UnsupportedCapabilityError
 from rx_arrow.models import NdcPackage, RxConcept
 
 
@@ -39,19 +41,59 @@ class RxGraph:
         try:
             manifest = json.loads((root / "manifest.json").read_text())
             if not isinstance(manifest, dict) or manifest.get("schema_version") != SCHEMA_VERSION:
-                raise BundleError("Unsupported bundle schema")
+                raise BundleError("Unsupported bundle schema; rebuild with the current compiler")
+            if manifest.get("relationship_flag_policy") != RELATIONSHIP_FLAG_POLICY:
+                raise BundleError("Unknown relationship flag policy; rebuild the bundle")
+            filters = manifest.get("build_filters")
+            hashes = manifest.get("source_hashes")
+            if not isinstance(filters, dict) or not isinstance(hashes, dict):
+                raise BundleError("Missing build filters or source hashes; rebuild the bundle")
+            flags, sources = filters.get("suppress"), filters.get("sources")
+            if (
+                set(filters) != {"language", "suppress", "sources"}
+                or filters["language"] != "ENG"
+                or not isinstance(flags, list)
+                or not flags
+                or any(flag not in ("N", "Y", "O", "E") for flag in flags)
+            ):
+                raise BundleError("Invalid build filters")
+            if sources is not None and (
+                not isinstance(sources, list)
+                or not sources
+                or any(not isinstance(value, str) or not value.strip() for value in sources)
+            ):
+                raise BundleError("Invalid source filters")
+            history_files = manifest.get("history_files")
+            if not isinstance(history_files, list) or any(
+                name != "RXNCUI.RRF" for name in history_files
+            ):
+                raise BundleError("Invalid history-file provenance")
+            required_files = {"RXNCONSO.RRF", "RXNREL.RRF", "RXNSAT.RRF", *history_files}
+            if not required_files <= hashes.keys() or any(
+                not isinstance(value, str) or re.fullmatch(r"[0-9a-f]{64}", value) is None
+                for value in hashes.values()
+            ):
+                raise BundleError("Invalid source hashes")
             for name, columns in SCHEMAS.items():
                 schema = pq.read_schema(root / f"{name}.parquet")
                 if tuple(schema.names) != columns:
                     raise BundleError(f"Invalid table columns: {name}")
+                if any(not field.type.equals(pa.string()) for field in schema):
+                    raise BundleError(f"Invalid table types: {name}")
                 metadata = schema.metadata or {}
                 for key in (
                     "schema_version",
                     "rxnorm_release",
                     "fda_release_date",
                     "build_timestamp",
+                    "relationship_flag_policy",
                 ):
+                    if not isinstance(manifest.get(key), str) or not manifest[key].strip():
+                        raise BundleError(f"Missing or invalid provenance field: {key}")
                     if metadata.get(key.encode()) != str(manifest.get(key)).encode():
+                        raise BundleError(f"Inconsistent provenance in {name}: {key}")
+                for key, value in (("build_filters", filters), ("source_hashes", hashes)):
+                    if metadata.get(key.encode()) != json.dumps(value, sort_keys=True).encode():
                         raise BundleError(f"Inconsistent provenance in {name}: {key}")
         except (OSError, ValueError) as error:
             raise BundleError(f"Cannot load bundle {root}: {error}") from error
@@ -75,8 +117,7 @@ class RxGraph:
             raise BundleError(f"Ambiguous concept name: {identifier!r}; use an RxCUI")
         rxcui = str(matches[0][0])
         rows = self._rows(
-            "SELECT name, tty FROM concepts WHERE rxcui=? "
-            "ORDER BY (sab='RXNORM') DESC, (preferred='Y') DESC, name, tty",
+            f"SELECT name, tty FROM concepts WHERE rxcui=? ORDER BY {CONCEPT_ORDER}",
             [rxcui],
         )
         return RxConcept(
@@ -96,7 +137,7 @@ class RxGraph:
             "SELECT r.target, w.depth+1 FROM walk w JOIN relationships r ON r.source=w.id "
             "WHERE w.depth < ? AND r.relation IN "
             "('has_ingredient','has_precise_ingredient','consists_of','contains',"
-            "'tradename_of','form_of')) "
+            "'tradename_of','form_of','has_part','has_ingredients')) "
             "SELECT DISTINCT c.rxcui FROM walk JOIN concepts c ON c.rxcui=walk.id "
             "WHERE c.tty IN ('IN','PIN') ORDER BY c.rxcui",
             [rxcui, max_depth],
@@ -111,7 +152,7 @@ class RxGraph:
             "SELECT r.source, w.depth+1 FROM walk w JOIN relationships r ON r.target=w.id "
             "WHERE w.depth < 12 AND r.relation IN "
             "('has_ingredient','has_precise_ingredient','consists_of','contains',"
-            "'tradename_of','form_of')) "
+            "'tradename_of','form_of','has_part','has_ingredients')) "
             "SELECT DISTINCT c.rxcui FROM walk JOIN concepts c ON c.rxcui=walk.id "
             "WHERE c.tty IN ('SCD','SBD') ORDER BY c.rxcui",
             [ingredient_rxcui],
@@ -140,14 +181,18 @@ class RxGraph:
         return self.lookup(str(rows[0][0]))
 
     def rxcui_to_ndcs(self, rxcui: str, *, active_only: bool = True) -> list[NdcPackage]:
-        """Return associations; active_only excludes unknown status in v0.1.
+        """Return normalized RxNorm NDC associations.
 
         RxNorm NDC attributes do not establish FDA marketing status. Pass
-        active_only=False to include these associations with active=None.
+        active_only=False to include these associations with active=None. The
+        default raises UnsupportedCapabilityError until FDA status is supported.
         """
         self.lookup(rxcui)
         if active_only:
-            return []
+            raise UnsupportedCapabilityError(
+                "FDA marketing status is unavailable; pass active_only=False "
+                "to include RxNorm associations with unknown status"
+            )
         return [
             NdcPackage(ndc11=str(row[0]), rxcui=rxcui)
             for row in self._rows(

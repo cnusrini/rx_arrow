@@ -16,3 +16,7 @@ class BundleError(RxArrowError, ValueError):
 
 class ConceptNotFoundError(RxArrowError, LookupError):
     """No concept matches the supplied identifier or exact name."""
+
+
+class UnsupportedCapabilityError(RxArrowError, RuntimeError):
+    """Requested data or behavior is unavailable in this bundle format."""

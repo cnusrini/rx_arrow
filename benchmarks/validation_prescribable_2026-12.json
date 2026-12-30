@@ -1,0 +1,95 @@
+{
+  "release": "2026-12-07-prescribable",
+  "source_url": "https://download.nlm.nih.gov/rxnorm/RxNorm_full_prescribe_12072026.zip",
+  "scope": "RXNORM-only current-prescribable snapshot; not the full licensed release",
+  "platform": "macOS-26.6.2-arm64-arm-64bit",
+  "python": "3.11.14",
+  "dependencies": {
+    "pyarrow": "26.0.1",
+    "duckdb": "2.0.1",
+    "pydantic": "2.14.4",
+    "typer": "0.29.5",
+    "rich": "15.0.0"
+  },
+  "schema_version": "2",
+  "filters": {
+    "language": "ENG",
+    "suppress": [
+      "N"
+    ],
+    "sources": [
+      "RXNORM"
+    ]
+  },
+  "source_hashes": {
+    "RXNCONSO.RRF": "1f6e2e84c2d90466a97fc5f6fbf2bf662d20671e8435b05c8ec9a8b9065b755c",
+    "RXNREL.RRF": "a2e973d79176fb15752c99782ef321191d42dbda177e53acbc2cd175fe91636a",
+    "RXNSAT.RRF": "1fe323dcdea7e22fbe95b6a2fad42aafac747675e902b5d59e5f6a76bb5236dd"
+  },
+  "table_rows": {
+    "concepts": 141787,
+    "relationships": 555852,
+    "attributes": 472160,
+    "ndc_map": 240242,
+    "orange_book": 0,
+    "atc_map": 0,
+    "history": 0
+  },
+  "compile_seconds": 5.401854290626943,
+  "load_ms_uncontrolled_cache": 10.132958181202412,
+  "bundle_bytes": 8672556,
+  "unfilled_ispref_atoms": 141787,
+  "sbd_checks": 24,
+  "sbd_with_psn_checks": 20,
+  "lipitor_checks": 4,
+  "ndc_checks": 21,
+  "min_checks": 20,
+  "history_available": false,
+  "limits": [
+    "No full licensed release, FDA/ATC adapter or real retirement-history validation",
+    "Sampled correctness checks do not establish complete clinical validity",
+    "Filesystem cache is uncontrolled; compilation and load are single observations",
+    "Peak RSS is not measured",
+    "Single-run observations; this is not an isolated performance acceptance benchmark"
+  ],
+  "public_api_sample": {
+    "iterations_per_workload": 100,
+    "seed": 0,
+    "concepts": 82013,
+    "unique_queries": 100,
+    "release": "2026-12-07-prescribable",
+    "measurements": {
+      "lookup": {
+        "p50_ms": 13.8958125,
+        "p95_ms": 14.427792,
+        "p99_ms": 16.653083,
+        "queries_per_second": 71.21128372642416
+      },
+      "ingredients": {
+        "p50_ms": 82.8519375,
+        "p95_ms": 129.347167,
+        "p99_ms": 164.127375,
+        "queries_per_second": 11.321159448004185
+      }
+    }
+  },
+  "archive": {
+    "url": "https://download.nlm.nih.gov/rxnorm/RxNorm_full_prescribe_12072026.zip",
+    "archive_md5": "39d54c59bc981c02b063b8f053d0bcc4",
+    "archive_sha256": "aed29ece757239fb5fab943ae4ac779576b781c13631b497ad0f370885389487",
+    "archive_bytes": 75153777,
+    "published_md5_verified": true
+  },
+  "dataset_kind": "prescribable",
+  "distinct_rxcuis": 82013,
+  "library_source_sha256": {
+    "__init__.py": "4665e01ada2f8892e1f786851cd848e243d14aa423648e4c38e507334fe71083",
+    "cli.py": "41fbdd0748d5915a6832fa648220e3b4baf0091e5616290d70fc638d4aa33f16",
+    "compiler.py": "a4ef6bd4f237e871ede71d66e9b51c77254c4e2cad08cc3ae35af4f96d0fd082",
+    "crosswalk.py": "829c8257ec19d98ba17e40dcb02f92a39ad2132863e7b5c0c1a74448a17983af",
+    "diff.py": "8a85dfe42f9fe21eb530097e989bcb88f526eb1c065775156118b1b1aa4508e2",
+    "engine.py": "69d9b9018141ae28f1ec0c2385bd57669f01034ffcc7a278727b99cde1a19d04",
+    "exceptions.py": "4d92674ee3ab18fe60de32c6590d03e2e7a3802d6bc5c3d4560ca227f05272e7",
+    "models.py": "035e49fdcbe0b2307a70f5df4aba9109668e11c517537e5c31ea3e977da9569d"
+  }
+}

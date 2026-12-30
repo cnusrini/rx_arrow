@@ -14,6 +14,7 @@ nav:
   - Data sources: data_sources.md
   - Architecture: architecture.md
   - Benchmarks: benchmarks.md
+  - Real-data validation: validation.md
   - Tutorials:
       - NDC normalization: tutorials/01_ndc_normalization.md
       - Brand and generic links: tutorials/02_generic_substitution.md

@@ -24,8 +24,12 @@ class NdcPackage(BaseModel):
 
 
 class BundleDiff(BaseModel):
-    """Identifier-level change between two releases."""
+    """Subset changes, with retirement/remapping confirmed only by RXNCUI history."""
 
     added: list[str]
+    removed: list[str]
     retired: list[str]
     replacements: dict[str, list[str]]
+    history_available: bool
+    replacement_source: str | None = None
+    notes: list[str] = Field(default_factory=list)

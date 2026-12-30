@@ -9,3 +9,5 @@
 ::: rx_arrow.diff.diff_bundles
 
 ::: rx_arrow.models
+
+::: rx_arrow.exceptions.UnsupportedCapabilityError

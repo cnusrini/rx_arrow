@@ -1,5 +1,10 @@
-100||CUI|RO|200||CUI|has_ingredient|||RXNORM||||N||
-200||CUI|RO|300||CUI|tradename_of|||RXNORM||||N||
-300||CUI|RO|400||CUI|contains|||RXNORM||||N||
-500||CUI|RO|200||CUI|has_dose_form|||RXNORM||||N||
-200||CUI|RO|100||CUI|ingredient_of|||RXNORM||||N||
+100||CUI|RO|200||CUI|has_ingredient|||RXNORM||||||
+200||CUI|RO|300||CUI|tradename_of|||RXNORM||||||
+300||CUI|RO|400||CUI|contains|||RXNORM||||||
+500||CUI|RO|200||CUI|has_dose_form|||RXNORM||||||
+200||CUI|RO|100||CUI|ingredient_of|||RXNORM||||||
+100||CUI|RO|600||CUI|has_part|||RXNORM||||||
+800||CUI|RO|600||CUI|has_part|||RXNORM||||||
+600||CUI|RO|650||CUI|has_ingredients|||RXNORM||||||
+800||CUI|RO|200||CUI|has_ingredient|||TESTSRC||||||
+800||CUI|RO|200||CUI|has_ingredient|||RXNORM||||Y||

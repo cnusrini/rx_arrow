@@ -5,7 +5,9 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 from contextlib import contextmanager
+from math import ceil
 from pathlib import Path
+from random import Random
 from statistics import median
 from time import perf_counter_ns
 from typing import Annotated
@@ -37,10 +39,31 @@ def build(
     rxnorm_dir: Annotated[Path, typer.Option(exists=True, file_okay=False)],
     out: Annotated[Path, typer.Option()],
     rxnorm_release: Annotated[str, typer.Option(help="Source release identifier, e.g. 2026-12")],
+    sources: Annotated[
+        list[str] | None,
+        typer.Option(
+            "--source", help="SAB to include; repeat for multiple sources. Default: RXNORM only"
+        ),
+    ] = None,
+    all_sources: Annotated[
+        bool, typer.Option(help="Include every SAB; review source licenses")
+    ] = False,
 ) -> None:
     """Compile local standard RxNorm RRF files into a new bundle."""
     with _errors():
-        console.print(str(compile_bundle(rxnorm_dir, out, rxnorm_release=rxnorm_release)))
+        if all_sources and sources:
+            raise ValueError("Use --source or --all-sources, not both")
+        console.print(
+            str(
+                compile_bundle(
+                    rxnorm_dir,
+                    out,
+                    rxnorm_release=rxnorm_release,
+                    sources=None if all_sources else tuple(sources or ["RXNORM"]),
+                )
+            )
+        )
+        console.print("Review source terms before sharing compiled bundles.")
 
 
 @app.command()
@@ -74,20 +97,50 @@ def diff(old: Path, new: Path) -> None:
 
 
 @app.command()
-def bench(bundle: Path, iterations: Annotated[int, typer.Option(min=1)] = 100) -> None:
-    """Measure warm lookup p50 for the first concept; no performance guarantee."""
+def bench(
+    bundle: Path,
+    iterations: Annotated[int, typer.Option(min=1)] = 100,
+    seed: Annotated[int, typer.Option(help="Seed for a reproducible mix of identifiers")] = 0,
+) -> None:
+    """Measure varied concept and ingredient queries, separately; no latency guarantee."""
     with _errors(), RxGraph.load(bundle) as graph:
-        rows = graph._rows("SELECT rxcui FROM concepts ORDER BY rxcui LIMIT 1")
+        rows = graph._rows("SELECT DISTINCT rxcui FROM concepts ORDER BY rxcui")
         if not rows:
             raise ValueError("Cannot benchmark an empty bundle")
-        identifier = str(rows[0][0])
-        graph.lookup(identifier)
-        timings = []
-        for _ in range(iterations):
-            start = perf_counter_ns()
-            graph.lookup(identifier)
-            timings.append((perf_counter_ns() - start) / 1_000_000)
-        console.print_json(data={"iterations": iterations, "warm_lookup_p50_ms": median(timings)})
+        identifiers = [str(row[0]) for row in rows]
+        random = Random(seed)
+        queries: list[str] = []
+        while len(queries) < iterations:
+            cycle = identifiers.copy()
+            random.shuffle(cycle)
+            queries.extend(cycle[: iterations - len(queries)])
+        results = {}
+        for operation, query in (("lookup", graph.lookup), ("ingredients", graph.get_ingredients)):
+            query(queries[0])
+            timings = []
+            begin = perf_counter_ns()
+            for identifier in queries:
+                start = perf_counter_ns()
+                query(identifier)
+                timings.append((perf_counter_ns() - start) / 1_000_000)
+            elapsed = (perf_counter_ns() - begin) / 1_000_000_000
+            timings.sort()
+            results[operation] = {
+                "p50_ms": median(timings),
+                "p95_ms": timings[ceil(len(timings) * 0.95) - 1],
+                "p99_ms": timings[ceil(len(timings) * 0.99) - 1],
+                "queries_per_second": iterations / elapsed,
+            }
+        console.print_json(
+            data={
+                "iterations_per_workload": iterations,
+                "seed": seed,
+                "concepts": len(identifiers),
+                "unique_queries": len(set(queries)),
+                "release": graph.manifest["rxnorm_release"],
+                "measurements": results,
+            }
+        )
 
 
 @app.command("fetch-fda")

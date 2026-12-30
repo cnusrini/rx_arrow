@@ -1,0 +1,7 @@
+# Declared minimum runtime versions; do not cap Click to conceal CLI incompatibilities.
+pyarrow==15.0.0
+duckdb==1.0.0
+pydantic==2.6.0
+typer==0.26.0
+rich==13.8.0
+numpy<2

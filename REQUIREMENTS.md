@@ -154,7 +154,7 @@ rx-arrow bench ./rx_bundle
 
 - **NFR-01 (Query Latency):** Single-concept and 2-hop ontology traversals must execute in `< 0.5 ms` median (p50) latency on standard laptop hardware.
 - **NFR-02 (Memory & Disk Footprint):** Compiled full U.S. RxNorm + NDC + Orange Book bundle must occupy `< 75 MB` on disk (vs. `~1.8 GB` in SQLite/PostgreSQL), with peak query RSS memory `< 150 MB`.
-- **NFR-03 (Minimal Runtime Dependencies):** Core runtime depends strictly on `pyarrow>=15.0`, `duckdb>=1.0`, `pydantic>=2.6`, `typer>=0.12`, and `rich>=13.7`.
+- **NFR-03 (Minimal Runtime Dependencies):** Core runtime depends strictly on `pyarrow>=15.0`, `duckdb>=1.0`, `pydantic>=2.6`, `typer>=0.26.0`, and `rich>=13.8.0`.
 - **NFR-04 (Type Safety & Linting):** 100% type-annotated public API passing `mypy --strict` and `ruff check` with zero warnings.
 
 ## 6. Community Contributor To-Do Checklist (Pin as GitHub Issue #1)
@@ -277,3 +277,21 @@ again immediately before submission. Policy checked December 20, 2026.
 
 These project gates support a submission decision; they do not guarantee an
 editorial decision. The current paper outline is not a completed manuscript.
+
+## 8. Current Correctness Contract (Unreleased Schema 2)
+
+This implementation contract refines the earlier API requirements. Canonical
+RXNORM term types rank before display names independently of ISPREF. NDC maps
+use RXNORM attributes exclusively. Active-only NDC queries raise an explicit
+capability error until FDA status exists. MIN traversal follows has_part.
+
+Builds record language/suppression/SAB filters and SHA-256 input hashes; diffing
+incompatible scopes is an error. Removed subset identifiers are not automatically
+retired. Only optional RXNCUI history confirms retirement and replacement chains.
+Default builds include RXNORM only; third-party source selection requires an
+explicit option and does not grant redistribution rights.
+
+The minimum CLI runtime is Typer 0.26.0 / Rich 13.8.0; CI must exercise the exact
+minimum set alongside current Click. Sampled checks passed on the December 2026 prescribable subset, which also
+exposed blank RXNREL suppression flags. These now use eligible concept endpoints.
+Full licensed-release/history validation, memory-mapped execution, additional source adapters and v0.2 publication remain pending.
