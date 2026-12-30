@@ -1,0 +1,2 @@
+Appl_No~Product_No~Ingredient~TE_Code~RLD
+000001~001~EXAMPLE INGREDIENT~AB~Yes

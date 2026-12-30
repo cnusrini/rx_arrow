@@ -1,0 +1,20 @@
+{
+  "platform": "macOS-26.6.2-arm64-arm-64bit",
+  "python": "3.11.14",
+  "iterations": 100,
+  "name_rows": 6,
+  "release": "synthetic-demo",
+  "workload": "warm exact rxcui/name projection; no graph traversal or model creation",
+  "measurements": {
+    "duckdb": {
+      "p50_ms": 0.3668125,
+      "p95_ms": 0.498834,
+      "p99_ms": 0.797666
+    },
+    "sqlite": {
+      "p50_ms": 0.000917,
+      "p95_ms": 0.001125,
+      "p99_ms": 0.016167
+    }
+  }
+}

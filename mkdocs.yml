@@ -1,0 +1,22 @@
+site_name: rx-arrow
+site_url: https://cnusrini.github.io/rx_arrow/
+repo_url: https://github.com/cnusrini/rx_arrow
+theme:
+  name: material
+plugins:
+  - search
+  - mkdocstrings:
+      handlers:
+        python:
+          paths: [src]
+nav:
+  - Overview: index.md
+  - Data sources: data_sources.md
+  - Architecture: architecture.md
+  - Benchmarks: benchmarks.md
+  - Tutorials:
+      - NDC normalization: tutorials/01_ndc_normalization.md
+      - Brand and generic links: tutorials/02_generic_substitution.md
+      - Release differences: tutorials/03_monthly_version_diff.md
+  - API reference: api_reference.md
+  - Implementation status: status.md
