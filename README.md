@@ -17,6 +17,81 @@ Apache Arrow and DuckDB. Built for medication data engineering and research.
 [Discord](https://discord.gg/DfKbAwmNG) ·
 [Implementation status](https://cnusrini.github.io/rx_arrow/status/)
 
+## Why `rx_arrow`? (Before vs. After)
+
+Medication software needs to connect pharmacy billing identifiers (**NDC**) with
+standardized drug concepts (**RxNorm**). Generic-equivalence checks (**FDA Orange
+Book**) and drug-class grouping (**WHO ATC**) add further terminology sources;
+those two integrations are planned and are not implemented in this release.
+
+### Before (Without `rx_arrow`)
+
+- **Custom database imports:** Teams write ETL scripts to load monthly NLM RRF
+  files, design indexes and joins, and maintain release updates. PostgreSQL and
+  MySQL deployments also require a database server; SQLite is embedded but still
+  requires an import and query design. Storage needs depend on the selected
+  release, representation and indexes.
+- **Network-dependent APIs:** Public services such as RxNav introduce network
+  latency, service-specific request limits and availability dependencies. They
+  require external connectivity, which can rule them out for air-gapped systems
+  or deployments whose data-flow policies prohibit external requests.
+
+### After (With `rx_arrow`)
+
+- **No database server required:** Compile filtered RxNorm RRF files into a local,
+  Zstandard-compressed Parquet bundle with recorded release provenance and source
+  hashes. The validated December 2026 prescribable-subset bundle occupied about
+  **8.7 MB** and loaded in an observed **10.1 ms**. Full-release disk usage and
+  cold-start targets require separate validation.
+- **Offline queries from Python:** Embedded DuckDB and PyArrow support concept,
+  NDC-association and ingredient queries without a network call after compilation.
+  **Sub-millisecond queries remain a target:** the real-subset observations were
+  **13.9 ms p50 for lookup** and **82.9 ms p50 for ingredient queries**. An entire
+  workflow below one millisecond has not been demonstrated. See the
+  [validation report](docs/validation.md) for the dataset, method and limitations.
+
+## Real-World Example: Local NDC Normalization and RxNorm Brand/Generic Links
+
+An application receives the segmented package NDC **`0069-3150-83`** and needs to:
+
+1. Normalize it to the 11-digit billing NDC **`00069315083`**.
+2. Resolve the canonical RxNorm concept and inspect its ingredient concepts.
+3. Retrieve related branded/generic RxNorm concepts locally.
+
+This NDC identifies **Zithromax (azithromycin) for injection**, as documented in
+[DailyMed](https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=3b631aa1-2d46-40bc-a614-d698301ea4f9).
+In the validated December 2026 snapshot, it resolves to
+`azithromycin 500 MG Injection [Zithromax]` (RxCUI `1668240`). Identifier mappings
+should be checked against the release in use.
+
+Use a **schema-2 bundle built from real RxNorm data** covering this NDC; see the
+[source acquisition guide](docs/data_sources.md). The synthetic quickstart bundle
+contains invented records and will not resolve this real-world identifier.
+
+```python
+from rx_arrow import RxGraph, normalize_ndc
+
+ndc11 = normalize_ndc("0069-3150-83")
+print(f"Normalized NDC: {ndc11}")  # 00069315083
+
+with RxGraph.load("./rx_bundle") as graph:
+    concept = graph.ndc_to_concept(ndc11)
+    print(f"Resolved: {concept.name} (RxCUI: {concept.rxcui})")
+
+    # Inspect all returned ingredient concepts, including precise forms.
+    for ingredient in graph.get_ingredients(concept.rxcui):
+        print(f"Ingredient: [{ingredient.tty}] {ingredient.name}")
+
+    # Retrieve ontology links between branded and generic concepts.
+    for equivalent in graph.get_brand_generic_equivalents(concept.rxcui):
+        print(f"  - [{equivalent.tty}] {equivalent.name} (RxCUI: {equivalent.rxcui})")
+```
+
+These results are **RxNorm terminology relationships**, not FDA AB-rated
+therapeutic-equivalence determinations or substitution recommendations. Orange
+Book TE ratings and RLD flags are not queried by this example and remain planned
+functionality. No end-to-end latency guarantee is made.
+
 ## Key capabilities
 
 - **Streaming compilation:** Read the three standard RxNorm RRF files in chunks;
